@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="robots" content="noindex, nofollow">
+	<title>SONNIE Boyz Club — 玩家人數統計</title>
+	<style>
+		:root {
+			--bg: #140c26;
+			--panel: #1d1436;
+			--panel-2: #241942;
+			--border: #553f8a;
+			--gold: #f2c230;
+			--cyan: #58d5ff;
+			--green: #5ee39b;
+			--pink: #ff6fa8;
+			--text: #f3f1ea;
+			--muted: #b3a7d1;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			background: var(--bg);
+			color: var(--text);
+			font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+			line-height: 1.5;
+			padding: 20px 16px 48px;
+		}
+		.wrap {
+			max-width: 960px;
+			margin: 0 auto;
+		}
+		header {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-bottom: 20px;
+			padding-bottom: 16px;
+			border-bottom: 2px solid var(--border);
+		}
+		h1 {
+			margin: 0;
+			font-size: 22px;
+			color: var(--gold);
+			letter-spacing: 0.04em;
+		}
+		.subtitle {
+			margin: 4px 0 0;
+			font-size: 13px;
+			color: var(--muted);
+		}
+		.actions {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			flex-wrap: wrap;
+		}
+		.btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			padding: 8px 14px;
+			border: 2px solid var(--border);
+			background: var(--panel);
+			color: var(--text);
+			font-size: 14px;
+			font-family: inherit;
+			text-decoration: none;
+			cursor: pointer;
+		}
+		.btn:hover:not(:disabled) {
+			border-color: var(--gold);
+			color: var(--gold);
+		}
+		.btn:disabled {
+			opacity: 0.55;
+			cursor: not-allowed;
+		}
+		.btn.primary {
+			border-color: var(--gold);
+			background: rgba(242, 194, 48, 0.16);
+			color: var(--gold);
+		}
+		.status-bar {
+			font-size: 13px;
+			color: var(--muted);
+			margin-bottom: 16px;
+			min-height: 20px;
+		}
+		.status-bar.ok { color: var(--green); }
+		.status-bar.warn { color: var(--gold); }
+		.status-bar.err { color: var(--pink); }
+
+		.live-banner {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			background: linear-gradient(90deg, rgba(94, 227, 155, 0.14), rgba(29, 20, 54, 0.95));
+			border: 2px solid var(--green);
+			padding: 14px 18px;
+			margin-bottom: 16px;
+		}
+		.live-left {
+			display: flex;
+			align-items: center;
+			gap: 14px;
+		}
+		.live-dot {
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: var(--green);
+			box-shadow: 0 0 10px var(--green);
+			flex-shrink: 0;
+			animation: livePulse 2s ease-in-out infinite;
+		}
+		@keyframes livePulse {
+			0%, 100% { opacity: 1; transform: scale(1); }
+			50% { opacity: 0.45; transform: scale(0.82); }
+		}
+		.live-title {
+			font-size: 13px;
+			color: var(--green);
+			font-weight: 700;
+			letter-spacing: 0.04em;
+		}
+		.live-sub {
+			font-size: 12px;
+			color: var(--muted);
+			margin-top: 2px;
+		}
+		.live-count-wrap {
+			display: flex;
+			align-items: baseline;
+			gap: 6px;
+		}
+		.live-count {
+			font-size: 38px;
+			font-weight: 800;
+			color: var(--green);
+			line-height: 1;
+			font-variant-numeric: tabular-nums;
+		}
+		.live-unit {
+			font-size: 14px;
+			color: var(--text);
+		}
+
+		.kpi-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+			gap: 14px;
+			margin-bottom: 24px;
+		}
+		.card {
+			background: var(--panel);
+			border: 2px solid var(--border);
+			padding: 16px;
+		}
+		.kpi-label {
+			font-size: 13px;
+			color: var(--muted);
+		}
+		.kpi-val {
+			font-size: 32px;
+			font-weight: 700;
+			color: var(--gold);
+			margin: 4px 0 2px;
+			font-variant-numeric: tabular-nums;
+		}
+		.kpi-sub {
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.split-bar {
+			display: flex;
+			height: 10px;
+			background: #0f0a1d;
+			margin: 10px 0 6px;
+			overflow: hidden;
+		}
+		.split-pc { background: var(--cyan); transition: width 0.35s ease; }
+		.split-mb { background: var(--pink); transition: width 0.35s ease; }
+		.split-legend {
+			display: flex;
+			justify-content: space-between;
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.dot {
+			display: inline-block;
+			width: 8px;
+			height: 8px;
+			margin-right: 5px;
+		}
+
+		section {
+			background: var(--panel);
+			border: 2px solid var(--border);
+			padding: 16px;
+			margin-bottom: 20px;
+		}
+		section h2 {
+			margin: 0 0 12px;
+			font-size: 16px;
+			color: var(--gold);
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+		section h2 span.hint {
+			font-size: 12px;
+			font-weight: 400;
+			color: var(--muted);
+		}
+
+		.day-chart {
+			display: grid;
+			grid-template-columns: repeat(7, 1fr);
+			gap: 10px;
+			align-items: end;
+			height: 150px;
+			padding-top: 22px;
+		}
+		.day-col {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			height: 100%;
+			justify-content: flex-end;
+			gap: 6px;
+		}
+		.day-num {
+			font-size: 13px;
+			font-weight: 700;
+			color: var(--text);
+			font-variant-numeric: tabular-nums;
+		}
+		.day-bar-wrap {
+			width: 100%;
+			max-width: 44px;
+			flex: 1;
+			display: flex;
+			align-items: flex-end;
+			background: rgba(255, 255, 255, 0.04);
+		}
+		.day-bar {
+			width: 100%;
+			background: linear-gradient(180deg, var(--gold), #c98b16);
+			min-height: 2px;
+			transition: height 0.35s ease;
+		}
+		.day-label {
+			font-size: 12px;
+			color: var(--muted);
+			white-space: nowrap;
+		}
+		.day-col.today .day-label {
+			color: var(--gold);
+			font-weight: 700;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: 14px;
+		}
+		th, td {
+			padding: 9px 8px;
+			text-align: left;
+			border-bottom: 1px solid rgba(138, 108, 192, 0.25);
+		}
+		th {
+			font-size: 12px;
+			color: var(--muted);
+			font-weight: 600;
+		}
+		td.num, th.num {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
+		}
+		.bar-cell {
+			width: 34%;
+			min-width: 110px;
+		}
+		.funnel-track {
+			height: 10px;
+			background: #0f0a1d;
+			position: relative;
+			overflow: hidden;
+		}
+		.funnel-enter {
+			position: absolute;
+			inset: 0 auto 0 0;
+			background: rgba(88, 213, 255, 0.45);
+			transition: width 0.35s ease;
+		}
+		.funnel-clear {
+			position: absolute;
+			inset: 0 auto 0 0;
+			background: var(--green);
+			transition: width 0.35s ease;
+		}
+		.w-code {
+			display: inline-block;
+			min-width: 42px;
+			color: var(--gold);
+			font-weight: 700;
+			font-size: 13px;
+		}
+		.diag-grid {
+			display: grid;
+			grid-template-columns: 1.15fr 1fr;
+			gap: 16px;
+		}
+		.diag-subhead {
+			font-size: 13px;
+			color: var(--muted);
+			margin: 0 0 10px;
+		}
+		.step-list {
+			display: flex;
+			flex-direction: column;
+			gap: 9px;
+		}
+		.step-row {
+			display: grid;
+			grid-template-columns: 108px 1fr 78px;
+			align-items: center;
+			gap: 10px;
+			font-size: 13px;
+		}
+		.step-track {
+			height: 12px;
+			background: #0f0a1d;
+			overflow: hidden;
+		}
+		.step-fill {
+			height: 100%;
+			background: linear-gradient(90deg, var(--cyan), #4e9dff);
+			transition: width 0.35s ease;
+		}
+		.step-fill.done {
+			background: linear-gradient(90deg, var(--green), #3bc97c);
+		}
+		.step-val {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
+		}
+		.reason-list {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+			gap: 10px;
+		}
+		.reason-item {
+			background: var(--panel-2);
+			border: 1px solid rgba(138, 108, 192, 0.45);
+			padding: 10px 12px;
+		}
+		.reason-item.warn { border-color: rgba(242, 194, 48, 0.6); }
+		.reason-item.err { border-color: rgba(255, 111, 168, 0.65); }
+		.reason-label {
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.reason-val {
+			font-size: 22px;
+			font-weight: 700;
+			color: var(--text);
+			margin-top: 2px;
+			font-variant-numeric: tabular-nums;
+		}
+		.reason-item.warn .reason-val { color: var(--gold); }
+		.reason-item.err .reason-val { color: var(--pink); }
+		.reason-note {
+			font-size: 11px;
+			color: var(--muted);
+			margin-top: 2px;
+		}
+		.muted { color: var(--muted); }
+		footer {
+			font-size: 12px;
+			color: var(--muted);
+			line-height: 1.7;
+			padding: 0 4px;
+		}
+		@media (max-width: 720px) {
+			.diag-grid { grid-template-columns: 1fr; }
+		}
+		@media (max-width: 640px) {
+			.bar-cell { display: none; }
+			.day-chart { gap: 6px; }
+			.day-label { font-size: 11px; }
+		}
+	</style>
+</head>
+<body>
+	<div class="wrap">
+		<header>
+			<div>
+				<h1>SONNIE Boyz Club — 玩家人數統計</h1>
+				<div class="subtitle">線上測試版即時數據（台灣時間 UTC+8）</div>
+			</div>
+			<div class="actions">
+				<button id="btn-refresh" class="btn primary" type="button">重新整理</button>
+				<a class="btn" href="./">前往遊戲</a>
+			</div>
+		</header>
+
+		<div id="status" class="status-bar">正在讀取最新數據…</div>
+
+		<div class="live-banner">
+			<div class="live-left">
+				<span class="live-dot" aria-hidden="true"></span>
+				<div>
+					<div class="live-title">目前同時在線遊玩</div>
+					<div class="live-sub" id="live-sub">近 2 分鐘內活躍畫面（每 30 秒自動更新）</div>
+				</div>
+			</div>
+			<div class="live-count-wrap">
+				<span class="live-count" id="kpi-online">—</span>
+				<span class="live-unit">人</span>
+			</div>
+		</div>
+
+		<div class="kpi-grid">
+			<div class="card">
+				<div class="kpi-label">不重複玩家總數</div>
+				<div class="kpi-val" id="kpi-players">—</div>
+				<div class="kpi-sub">開啟過遊戲網頁的不重複裝置</div>
+			</div>
+			<div class="card">
+				<div class="kpi-label">成功載入進遊戲</div>
+				<div class="kpi-val" id="kpi-booted">—</div>
+				<div class="kpi-sub" id="kpi-boot-rate">載入完成率：—</div>
+			</div>
+			<div class="card">
+				<div class="kpi-label">總造訪次數</div>
+				<div class="kpi-val" id="kpi-visits">—</div>
+				<div class="kpi-sub" id="kpi-avg">平均每人開啟次數：—</div>
+			</div>
+			<div class="card">
+				<div class="kpi-label">裝置分布</div>
+				<div class="kpi-val" id="kpi-device-top">—</div>
+				<div class="split-bar">
+					<div class="split-pc" id="bar-pc" style="width:0%"></div>
+					<div class="split-mb" id="bar-mb" style="width:0%"></div>
+				</div>
+				<div class="split-legend">
+					<span><i class="dot" style="background:var(--cyan)"></i>電腦 <strong id="cnt-pc">—</strong></span>
+					<span><i class="dot" style="background:var(--pink)"></i>手機 <strong id="cnt-mb">—</strong></span>
+				</div>
+			</div>
+		</div>
+
+		<section>
+			<h2>
+				載入流失診斷（為何還沒進遊戲就跳出）
+				<span class="hint">自 12/24 診斷版上線後的新玩家開始累計</span>
+			</h2>
+			<div class="diag-grid">
+				<div>
+					<div class="diag-subhead">下載進度漏斗（看卡在哪一段離開）</div>
+					<div class="step-list" id="diag-funnel"></div>
+				</div>
+				<div>
+					<div class="diag-subhead">可能原因與異常回報（不重複裝置數）</div>
+					<div class="reason-list" id="diag-reasons"></div>
+				</div>
+			</div>
+		</section>
+
+		<section>
+			<h2>
+				近 7 天每日活躍玩家（DAU）
+				<span class="hint">同一裝置每天只計 1 次</span>
+			</h2>
+			<div class="day-chart" id="day-chart"></div>
+		</section>
+
+		<section>
+			<h2>
+				各關卡進度漏斗（不重複玩家）
+				<span class="hint">藍條 = 進入人數｜綠條 = 通關人數</span>
+			</h2>
+			<table>
+				<thead>
+					<tr>
+						<th>關卡</th>
+						<th class="bar-cell">進度比例</th>
+						<th class="num">進入</th>
+						<th class="num">通關</th>
+						<th class="num">通關率</th>
+					</tr>
+				</thead>
+				<tbody id="funnel-body"></tbody>
+			</table>
+		</section>
+
+		<footer>
+			<div>・目前同時在線：遊戲畫面停留在前景時每 2 分鐘靜默回報一次，關掉分頁或切到背景約 2～4 分鐘內會自動扣除；同人開多分頁不重複計算。</div>
+			<div>・統計自安裝本次更新起開始累計，不含先前已遊玩過的人次。</div>
+			<div>・完全匿名計數，不儲存任何個人資料或 Cookie；本機開發網址（localhost）不會計入。</div>
+			<div>・同一個玩家若使用無痕模式、清除瀏覽器資料或換裝置遊玩，會各自計為 1 位不重複玩家。</div>
+			<div>・免費計數器 API 限制每 10 秒 30 次讀取，因此開啟頁面會先秒載總覽與診斷，10 秒後自動補載各關卡漏斗。</div>
+		</footer>
+	</div>
+
+	<script>
+	(function () {
+		var NS = 'sonnie-boyz-club-v1-k1124';
+		var API_GET = 'https://abacus.jasoncameron.dev/get/' + NS + '/';
+
+		var WORLDS = [
+			{ code: '教學', name: '序章教學關卡', enter: 'intro_enter', clear: null },
+			{ code: '大廳', name: '桑心男孩俱樂部', enter: 'club_enter', clear: null },
+			{ code: 'W01', name: 'IDK — 軟爛沙發荒原', enter: 'w01_enter', clear: 'w01_clear' },
+			{ code: 'W02', name: '七彩尼虹燈 Spin On Me', enter: 'w02_enter', clear: 'w02_clear' },
+			{ code: 'W03', name: 'S.O.Sorry', enter: 'w03_enter', clear: 'w03_clear' },
+			{ code: 'W04', name: '大大的無人島', enter: 'w04_enter', clear: 'w04_clear' },
+			{ code: 'W05', name: '即焚女孩 Vanish In Time', enter: 'w05_enter', clear: 'w05_clear' },
+			{ code: 'W06', name: '歐西阿諾斯 Oceanus', enter: 'w06_enter', clear: 'w06_clear' },
+			{ code: 'W07', name: '黑夜將盡 To My Falling', enter: 'w07_enter', clear: 'w07_clear' },
+			{ code: 'W08', name: '愛我像月光 Moon and Back', enter: 'w08_enter', clear: 'w08_clear' },
+			{ code: 'W09', name: '圈圈叉叉 OoxX', enter: 'w09_enter', clear: 'w09_clear' },
+			{ code: 'W10', name: '桑心男孩俱樂部（結局）', enter: 'w10_enter', clear: 'w10_clear' }
+		];
+
+		var values = {};
+		var runToken = 0;
+		var wave2Timer = null;
+		var countdownTimer = null;
+		var livePollTimer = null;
+		var loadingBusy = false;
+		var LIVE_MS = 120000;
+
+		function getLiveKeys() {
+			var b = Math.floor(Date.now() / LIVE_MS);
+			return ['live_' + b, 'live_' + (b - 1)];
+		}
+
+		function renderOnline(keys, updatedAt) {
+			var v0 = values[keys[0]];
+			var v1 = values[keys[1]];
+			if (typeof v0 === 'number' || typeof v1 === 'number') {
+				var online = Math.max(typeof v0 === 'number' ? v0 : 0, typeof v1 === 'number' ? v1 : 0);
+				$('kpi-online').textContent = fmt(online);
+				var ts = (updatedAt || new Date()).toLocaleTimeString('zh-TW', { hour12: false });
+				$('live-sub').textContent = '近 2 分鐘內活躍畫面（每 30 秒自動更新・上次檢查 ' + ts + '）';
+			}
+		}
+
+		async function pollOnline() {
+			if (document.hidden || loadingBusy) return;
+			var token = runToken;
+			var keys = getLiveKeys();
+			await fetchBatch(keys, token);
+			if (token !== runToken) return;
+			renderOnline(keys, new Date());
+		}
+
+		var $ = function (id) { return document.getElementById(id); };
+		var statusEl = $('status');
+		var refreshBtn = $('btn-refresh');
+
+		function setStatus(text, cls) {
+			statusEl.textContent = text;
+			statusEl.className = 'status-bar' + (cls ? ' ' + cls : '');
+		}
+
+		function fmt(n) {
+			if (typeof n !== 'number' || isNaN(n)) return '—';
+			return n.toLocaleString('zh-TW');
+		}
+
+		function getLast7Days() {
+			var list = [];
+			var nowMs = Date.now() + 8 * 3600 * 1000;
+			for (var i = 6; i >= 0; i--) {
+				var d = new Date(nowMs - i * 86400 * 1000);
+				var y = d.getUTCFullYear();
+				var m = String(d.getUTCMonth() + 1).padStart(2, '0');
+				var day = String(d.getUTCDate()).padStart(2, '0');
+				list.push({
+					key: 'day_' + y + m + day,
+					label: i === 0 ? '今天' : (Number(m) + '/' + Number(day)),
+					today: i === 0
+				});
+			}
+			return list;
+		}
+
+		async function fetchCounter(key, retries) {
+			retries = retries == null ? 2 : retries;
+			var res = await fetch(API_GET + encodeURIComponent(key), { mode: 'cors', cache: 'no-store' });
+			if (res.status === 404) return 0;
+			if (res.status === 429 && retries > 0) {
+				var ra = parseInt(res.headers.get('Retry-After') || '10500', 10);
+				var waitMs = isNaN(ra) ? 10500 : (ra < 100 ? ra * 1000 : ra) + 400;
+				await new Promise(function (r) { setTimeout(r, Math.min(waitMs, 15000)); });
+				return fetchCounter(key, retries - 1);
+			}
+			if (!res.ok) throw new Error('HTTP ' + res.status);
+			var data = await res.json();
+			return typeof data.value === 'number' ? data.value : 0;
+		}
+
+		async function fetchBatch(keys, token) {
+			await Promise.all(keys.map(async function (k) {
+				try {
+					var v = await fetchCounter(k);
+					if (token === runToken) values[k] = v;
+				} catch (_) {
+					if (token === runToken && !(k in values)) values[k] = null;
+				}
+			}));
+		}
+
+		function renderOverview() {
+			var players = values.players;
+			var booted = values.booted_players;
+			var visits = values.visits;
+			var pc = values.desktop;
+			var mb = values.mobile;
+
+			$('kpi-players').textContent = fmt(players);
+			$('kpi-booted').textContent = fmt(booted);
+			$('kpi-visits').textContent = fmt(visits);
+
+			if (typeof players === 'number' && typeof booted === 'number') {
+				var rate = players > 0 ? Math.min(100, Math.round((booted / players) * 100)) : 0;
+				$('kpi-boot-rate').textContent = players > 0 ? ('載入完成率：' + rate + '%') : '尚無玩家資料';
+			}
+			if (typeof players === 'number' && typeof visits === 'number') {
+				$('kpi-avg').textContent = players > 0 ? ('平均每人開啟 ' + (visits / players).toFixed(1) + ' 次') : '尚無玩家資料';
+			}
+			if (typeof pc === 'number' && typeof mb === 'number') {
+				var total = pc + mb;
+				var pcPct = total > 0 ? Math.round((pc / total) * 100) : 0;
+				var mbPct = total > 0 ? (100 - pcPct) : 0;
+				$('bar-pc').style.width = pcPct + '%';
+				$('bar-mb').style.width = mbPct + '%';
+				$('cnt-pc').textContent = fmt(pc) + (total > 0 ? ' (' + pcPct + '%)' : '');
+				$('cnt-mb').textContent = fmt(mb) + (total > 0 ? ' (' + mbPct + '%)' : '');
+				$('kpi-device-top').textContent = total === 0 ? '0' : (mbPct >= pcPct ? ('手機 ' + mbPct + '%') : ('電腦 ' + pcPct + '%'));
+			}
+		}
+
+		function renderDiagnostics() {
+			var steps = [
+				{ key: 'load_start', label: '0% 打開網頁' },
+				{ key: 'load_25', label: '25% 開始下載' },
+				{ key: 'load_50', label: '50% 下載過半' },
+				{ key: 'load_75', label: '75% 即將完成' },
+				{ key: 'load_100', label: '100% 準備啟動' },
+				{ key: 'load_boot', label: '成功進入遊戲', done: true }
+			];
+			var base = Math.max(typeof values.load_start === 'number' ? values.load_start : 0, 1);
+			$('diag-funnel').innerHTML = steps.map(function (s) {
+				var v = values[s.key];
+				var pct = typeof v === 'number' ? Math.min(100, Math.round((v / base) * 100)) : 0;
+				var hasBase = typeof values.load_start === 'number' && values.load_start > 0;
+				var txt = fmt(v) + (hasBase && typeof v === 'number' ? (' (' + pct + '%)') : '');
+				return '<div class="step-row">' +
+					'<div>' + s.label + '</div>' +
+					'<div class="step-track"><div class="step-fill' + (s.done ? ' done' : '') + '" style="width:' + (hasBase ? pct : 0) + '%"></div></div>' +
+					'<div class="step-val">' + txt + '</div>' +
+					'</div>';
+			}).join('');
+
+			var reasons = [
+				{ key: 'load_slow_30s', label: '載入超過 30 秒', note: '前景等待 ≥ 30 秒', cls: 'warn' },
+				{ key: 'load_slow_60s', label: '載入超過 60 秒', note: '前景等待 ≥ 60 秒', cls: 'warn' },
+				{ key: 'env_inapp', label: 'LINE / IG 內建瀏覽器', note: '常會跳轉 Safari/Chrome', cls: '' },
+				{ key: 'fs_guide_open', label: '點開全螢幕教學', note: 'iPhone 加入主畫面常重載', cls: '' },
+				{ key: 'load_err_net', label: '下載網路失敗', note: '檔案中斷或 HTTP 錯誤', cls: 'err' },
+				{ key: 'load_err_feature', label: '瀏覽器不支援', note: '缺少 WebGL2 / WASM', cls: 'err' },
+				{ key: 'load_err_engine', label: '引擎啟動異常', note: '記憶體不足或 WASM 錯', cls: 'err' }
+			];
+			$('diag-reasons').innerHTML = reasons.map(function (r) {
+				var v = values[r.key];
+				return '<div class="reason-item' + (r.cls ? ' ' + r.cls : '') + '">' +
+					'<div class="reason-label">' + r.label + '</div>' +
+					'<div class="reason-val">' + fmt(v) + '</div>' +
+					'<div class="reason-note">' + r.note + '</div>' +
+					'</div>';
+			}).join('');
+		}
+
+		function renderDays(days) {
+			var maxVal = 1;
+			days.forEach(function (d) {
+				var v = values[d.key];
+				if (typeof v === 'number' && v > maxVal) maxVal = v;
+			});
+			var html = days.map(function (d) {
+				var v = values[d.key];
+				var h = typeof v === 'number' ? Math.max(v > 0 ? 6 : 2, Math.round((v / maxVal) * 100)) : 2;
+				return '<div class="day-col' + (d.today ? ' today' : '') + '">' +
+					'<div class="day-num">' + fmt(v) + '</div>' +
+					'<div class="day-bar-wrap"><div class="day-bar" style="height:' + h + '%"></div></div>' +
+					'<div class="day-label">' + d.label + '</div>' +
+					'</div>';
+			}).join('');
+			$('day-chart').innerHTML = html;
+		}
+
+		function renderFunnel() {
+			var base = Math.max(
+				typeof values.players === 'number' ? values.players : 0,
+				typeof values.intro_enter === 'number' ? values.intro_enter : 0,
+				typeof values.club_enter === 'number' ? values.club_enter : 0,
+				typeof values.w01_enter === 'number' ? values.w01_enter : 0,
+				1
+			);
+			var html = WORLDS.map(function (w) {
+				var ent = values[w.enter];
+				var clr = w.clear ? values[w.clear] : undefined;
+				var entPct = typeof ent === 'number' ? Math.min(100, Math.round((ent / base) * 100)) : 0;
+				var clrPct = typeof clr === 'number' ? Math.min(100, Math.round((clr / base) * 100)) : 0;
+				var rateTxt = '—';
+				if (w.clear && typeof ent === 'number' && typeof clr === 'number') {
+					rateTxt = ent > 0 ? (Math.min(100, Math.round((clr / ent) * 100)) + '%') : '0%';
+				}
+				return '<tr>' +
+					'<td><span class="w-code">' + w.code + '</span> ' + w.name + '</td>' +
+					'<td class="bar-cell"><div class="funnel-track">' +
+						'<div class="funnel-enter" style="width:' + entPct + '%"></div>' +
+						(w.clear ? '<div class="funnel-clear" style="width:' + clrPct + '%"></div>' : '') +
+					'</div></td>' +
+					'<td class="num">' + (ent === undefined ? '<span class="muted">載入中</span>' : fmt(ent)) + '</td>' +
+					'<td class="num">' + (w.clear ? (clr === undefined ? '<span class="muted">載入中</span>' : fmt(clr)) : '<span class="muted">—</span>') + '</td>' +
+					'<td class="num">' + rateTxt + '</td>' +
+					'</tr>';
+			}).join('');
+			$('funnel-body').innerHTML = html;
+		}
+
+		function clearTimers() {
+			if (wave2Timer) { clearTimeout(wave2Timer); wave2Timer = null; }
+			if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+			if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+		}
+
+		async function loadAll() {
+			clearTimers();
+			var token = ++runToken;
+			loadingBusy = true;
+			values = {};
+			refreshBtn.disabled = true;
+			var days = getLast7Days();
+			var liveKeys = getLiveKeys();
+			renderDiagnostics();
+			renderDays(days);
+			renderFunnel();
+			setStatus('正在讀取即時在線、總覽、載入診斷與近 7 天數據…', '');
+
+			// Wave 1: 2 live + 5 overview + 7 days + 13 loading diagnostics = 27 reqs (< 30 req / 10s)
+			var diagKeys = [
+				'load_start', 'load_25', 'load_50', 'load_75', 'load_100', 'load_boot',
+				'load_slow_30s', 'load_slow_60s', 'env_inapp', 'fs_guide_open',
+				'load_err_feature', 'load_err_net', 'load_err_engine'
+			];
+			var wave1 = liveKeys.concat(['players', 'booted_players', 'visits', 'desktop', 'mobile'])
+				.concat(days.map(function (d) { return d.key; }))
+				.concat(diagKeys);
+
+			// Wave 2: 2 (intro/club) + 20 (W01-W10 enter + clear) = 22 reqs after 10.8s window reset
+			var wave2 = ['intro_enter', 'club_enter'];
+			for (var j = 1; j <= 10; j++) {
+				var p2 = String(j).padStart(2, '0');
+				wave2.push('w' + p2 + '_enter', 'w' + p2 + '_clear');
+			}
+
+			await fetchBatch(wave1, token);
+			if (token !== runToken) return;
+
+			renderOnline(liveKeys, new Date());
+			renderOverview();
+			renderDiagnostics();
+			renderDays(days);
+			renderFunnel();
+
+			var left = 11;
+			setStatus('已更新總覽與載入診斷；各關卡進度漏斗將於 ' + left + ' 秒後自動補載…', 'warn');
+			countdownTimer = setInterval(function () {
+				left--;
+				if (left > 0 && token === runToken) {
+					setStatus('已更新總覽與載入診斷；各關卡進度漏斗將於 ' + left + ' 秒後自動補載…', 'warn');
+				}
+			}, 1000);
+
+			wave2Timer = setTimeout(async function () {
+				if (wave2Timer) { clearTimeout(wave2Timer); wave2Timer = null; }
+				if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+				if (token !== runToken) return;
+				setStatus('正在補載各關卡進度漏斗…', '');
+				await fetchBatch(wave2, token);
+				if (token !== runToken) return;
+				renderFunnel();
+				var now = new Date();
+				var ts = now.toLocaleTimeString('zh-TW', { hour12: false });
+				setStatus('全部數據已更新（' + ts + '）', 'ok');
+				refreshBtn.disabled = false;
+				loadingBusy = false;
+				livePollTimer = setInterval(pollOnline, 30000);
+			}, 10800);
+		}
+
+		refreshBtn.addEventListener('click', loadAll);
+		loadAll();
+	}());
+	</script>
+</body>
+</html>
